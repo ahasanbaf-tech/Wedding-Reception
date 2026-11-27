@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wedding Reception Gift &amp; Cash Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#fdf2f4',
+              100: '#fce7eb',
+              200: '#f9d0d9',
+              500: '#be123c',
+              600: '#9f1239',
+              700: '#881337',
+              800: '#70102d'
+            },
+            gold: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#d97706',
+              600: '#b45309'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-btn.active {
+      background-color: #9f1239;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(159, 18, 57, 0.35);
+    }
+    .dark .tab-btn.active {
+      background-color: #be123c;
+      color: #ffffff;
+    }
+    .pill-btn.selected {
+      background-color: #9f1239;
+      color: #ffffff;
+      border-color: #9f1239;
+    }
+    .dark .pill-btn.selected {
+      background-color: #be123c;
+      color: #ffffff;
+      border-color: #be123c;
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Prevent number input spinners for cleaner fast entry */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 min-h-screen transition-colors duration-200">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-stone-900/95 backdrop-blur border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v10H4V12M2 7h20v5H2V7zm10 15V7m0 0H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerEventTitle" class="text-base sm:text-lg font-bold tracking-tight truncate">Wedding Reception Gift Desk</h1>
+          <p class="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2">
+            <span id="headerDateText">Reception Counter</span>
+            <span>&bull;</span>
+            <span class="text-emerald-600 dark:text-emerald-400 font-medium">Auto-saved locally</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="currencySelect" aria-label="Currency" class="text-xs font-semibold px-2.5 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="BDT">৳ BDT</option>
+          <option value="USD">$ USD</option>
+          <option value="INR">₹ INR</option>
+          <option value="GBP">£ GBP</option>
+          <option value="EUR">€ EUR</option>
+        </select>
+
+        <button id="themeToggleBtn" type="button" title="Toggle Dark Mode" class="p-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 transition">
+          <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="exportExcelTopBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>Export Excel</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-2 flex-wrap">
+      <nav class="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800/80 p-1 rounded-xl">
+        <button type="button" data-tab="desk" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+          Gift Desk &amp; Ledger
+        </button>
+        <button type="button" data-tab="tally" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition">
+          Cash Tally
+        </button>
+        <button type="button" data-tab="handover" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition">
+          Summary &amp; Export
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="loadDemoBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          Load Sample Entries
+        </button>
+        <button id="eventSettingsBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          Event Details
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- KPI Summary Row (Always Visible) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="text-xs font-medium text-stone-500 dark:text-stone-400">Total Cash Collected</div>
+        <div id="kpiTotalCash" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">৳ 0</div>
+        <div id="kpiCashCount" class="text-xs text-stone-500 dark:text-stone-400 mt-1">0 cash entries</div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="text-xs font-medium text-stone-500 dark:text-stone-400">Total Gift Boxes</div>
+        <div id="kpiTotalBoxes" class="text-xl sm:text-2xl font-extrabold text-brand-600 dark:text-brand-500 mt-1">0</div>
+        <div id="kpiBoxGuests" class="text-xs text-stone-500 dark:text-stone-400 mt-1">0 guests brought boxes</div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="text-xs font-medium text-stone-500 dark:text-stone-400">Total Entries Logged</div>
+        <div id="kpiTotalEntries" class="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white mt-1">0</div>
+        <div id="kpiNextSerial" class="text-xs text-stone-500 dark:text-stone-400 mt-1">Next Tag: #001</div>
+      </div>
+
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+        <div class="text-xs font-medium text-stone-500 dark:text-stone-400">Cash Tally Match</div>
+        <div id="kpiVariance" class="text-xl sm:text-2xl font-extrabold text-stone-700 dark:text-stone-200 mt-1">Not counted</div>
+        <div id="kpiVarianceSub" class="text-xs text-stone-500 dark:text-stone-400 mt-1">Count notes in Cash Tally tab</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: GIFT DESK & LEDGER -->
+    <section id="tab-desk" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Fast Entry Form (Left 5 cols) -->
+      <div class="lg:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-brand-50 dark:bg-brand-800/20 border-b border-brand-100 dark:border-stone-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-brand-700 dark:text-rose-300">Quick Gift Entry</h2>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Write the tag # on the envelope or box</p>
+          </div>
+          <span id="formSerialBadge" class="px-3 py-1 rounded-full bg-brand-600 text-white text-sm font-extrabold tracking-wide shadow-sm">
+            #001
+          </span>
+        </div>
+
+        <form id="giftForm" class="p-5 space-y-4">
+          <!-- Guest Name -->
+          <div>
+            <label for="guestName" class="block text-xs font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300 mb-1">
+              Guest Name <span class="text-brand-600">*</span>
+            </label>
+            <input id="guestName" type="text" required autocomplete="off" placeholder="e.g., Tanvir Ahmed &amp; Family"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <!-- Relation / Group -->
+          <div>
+            <label for="guestRelation" class="block text-xs font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300 mb-1">Relation / Group</label>
+            <select id="guestRelation" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Family / Relative">Family / Relative</option>
+              <option value="Friend">Friend</option>
+              <option value="Colleague / Office">Colleague / Office</option>
+              <option value="Neighbor">Neighbor</option>
+              <option value="VIP / Elder">VIP / Elder</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <!-- Gift Type Toggle -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300 mb-1">Gift Type</label>
+            <div class="grid grid-cols-3 gap-2" id="giftTypeGroup">
+              <button type="button" data-type="Cash" class="pill-btn selected py-2.5 px-2 rounded-xl border border-stone-200 dark:border-stone-700 text-xs sm:text-sm font-semibold transition">
+                Cash Only
+              </button>
+              <button type="button" data-type="Box" class="pill-btn py-2.5 px-2 rounded-xl border border-stone-200 dark:border-stone-700 text-xs sm:text-sm font-semibold transition">
+                Gift Box
+              </button>
+              <button type="button" data-type="Both" class="pill-btn py-2.5 px-2 rounded-xl border border-stone-200 dark:border-stone-700 text-xs sm:text-sm font-semibold transition">
+                Both
+              </button>
+            </div>
+          </div>
+
+          <!-- Cash Section -->
+          <div id="cashFields" class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="cashAmount" class="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                Cash Amount (<span class="curr-symbol">৳</span>)
+              </label>
+              <select id="paymentMethod" aria-label="Payment method" class="text-xs font-medium px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-stone-800">
+                <option value="Cash">Cash Envelope</option>
+                <option value="bKash/Nagad">bKash / Nagad</option>
+                <option value="Bank/Cheque">Bank / Cheque</option>
+              </select>
+            </div>
+            <input id="cashAmount" type="number" min="0" step="1" placeholder="Enter amount (e.g. 2000)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-stone-900 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div class="flex flex-wrap gap-1.5" id="quickAmounts">
+              <button type="button" data-amt="500" class="quick-amt px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">+500</button>
+              <button type="button" data-amt="1000" class="quick-amt px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">+1,000</button>
+              <button type="button" data-amt="2000" class="quick-amt px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">+2,000</button>
+              <button type="button" data-amt="5000" class="quick-amt px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">+5,000</button>
+              <button type="button" data-amt="10000" class="quick-amt px-2.5 py-1 rounded-lg bg-white dark:bg-stone-800 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition">+10,000</button>
+            </div>
+          </div>
+
+          <!-- Gift Box Section -->
+          <div id="boxFields" class="hidden p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="boxCount" class="text-xs font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-300">Gift Box Details</label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-900 dark:text-amber-200 cursor-pointer">
+                <input id="isFragile" type="checkbox" class="rounded border-amber-400 text-brand-600 focus:ring-brand-500" />
+                <span>Fragile / Glass</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="boxCount" class="block text-[11px] text-stone-500 dark:text-stone-400 mb-0.5">Qty (Boxes)</label>
+                <input id="boxCount" type="number" min="1" value="1"
+                  class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-stone-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div class="col-span-2">
+                <label for="boxDesc" class="block text-[11px] text-stone-500 dark:text-stone-400 mb-0.5">Box Description / Wrapping</label>
+                <input id="boxDesc" type="text" placeholder="e.g., Large red wrapped box, Dinner set"
+                  class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Contact & Notes -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="guestPhone" class="block text-xs font-medium text-stone-500 dark:text-stone-400 mb-1">Phone / Area (optional)</label>
+              <input id="guestPhone" type="text" placeholder="e.g., Dhanmondi / 017..."
+                class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label for="giftNotes" class="block text-xs font-medium text-stone-500 dark:text-stone-400 mb-1">Note (optional)</label>
+              <input id="giftNotes" type="text" placeholder="e.g., Gold envelope, 2 guests"
+                class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Log Gift &amp; Issue Tag</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Live Ledger Table (Right 7 cols) -->
+      <div class="lg:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input id="searchInput" type="text" placeholder="Search name, tag #, box, phone..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="filterType" aria-label="Filter by type" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800">
+              <option value="ALL">All Types</option>
+              <option value="Cash">Cash Only</option>
+              <option value="Box">Gift Box Only</option>
+              <option value="Both">Cash + Box</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-stone-50 dark:bg-stone-800/60 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800">
+                <th class="py-3 px-3">Tag</th>
+                <th class="py-3 px-3">Guest</th>
+                <th class="py-3 px-3">Gift / Cash</th>
+                <th class="py-3 px-3 hidden sm:table-cell">Details</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody" class="divide-y divide-stone-100 dark:divide-stone-800 text-sm">
+              <!-- Rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="emptyLedgerState" class="p-10 text-center space-y-2.5">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-stone-100 dark:bg-stone-800 text-stone-400 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v10H4V12M2 7h20v5H2V7zm10 15V7"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-stone-700 dark:text-stone-300">No gifts logged yet</p>
+          <p class="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto">
+            Add your first guest on the left, or click <strong>Load Sample Entries</strong> at the top to test the ledger and Excel export.
+          </p>
+        </div>
+
+        <div class="px-4 py-3 bg-stone-50 dark:bg-stone-800/50 border-t border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+          <span id="filteredCountText">Showing 0 entries</span>
+          <span id="filteredCashText" class="font-semibold text-stone-700 dark:text-stone-200">Filtered Cash: ৳ 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CASH DENOMINATION TALLY -->
+    <section id="tab-tally" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Physical Cash Note Counter</h2>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Count cash in the box at the end of the reception to verify against your logged total.</p>
+          </div>
+          <button id="resetTallyBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+            Reset Counts
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-2.5" id="denominationList">
+          <!-- Rendered dynamically based on currency -->
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm p-5 space-y-4">
+        <h3 class="text-base font-bold">Cash Verification Summary</h3>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+            <span class="text-stone-500 dark:text-stone-400">Logged Cash (Cash Envelopes)</span>
+            <span id="tallyExpectedCash" class="font-bold">৳ 0</span>
+          </div>
+          <div class="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+            <span class="text-stone-500 dark:text-stone-400">Digital / Cheque (bKash/Bank)</span>
+            <span id="tallyDigitalCash" class="font-semibold text-stone-600 dark:text-stone-300">৳ 0</span>
+          </div>
+          <div class="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+            <span class="text-stone-500 dark:text-stone-400">Physical Notes Counted</span>
+            <span id="tallyCountedCash" class="font-extrabold text-emerald-600 dark:text-emerald-400 text-base">৳ 0</span>
+          </div>
+          <div id="tallyDiffBox" class="p-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-between">
+            <span class="font-semibold">Difference (Counted - Logged Cash)</span>
+            <span id="tallyDiffAmount" class="font-extrabold text-base">৳ 0</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+          Tip: Only physical cash envelopes are compared against counted notes; bKash/Nagad and bank transfers are tracked separately so your cash box reconciles cleanly. This full breakdown is included as Sheet 3 in the exported Excel workbook.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 3: SUMMARY, BACKUP & EXCEL EXPORT -->
+    <section id="tab-handover" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Gift Type Breakdown -->
+        <div class="lg:col-span-7 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold">Breakdown by Gift Type</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stone-200 dark:border-stone-800 text-xs uppercase text-stone-500 dark:text-stone-400">
+                  <th class="py-2.5 pr-3">Gift Type</th>
+                  <th class="py-2.5 px-3 text-right">Entries</th>
+                  <th class="py-2.5 px-3 text-right">Gift Boxes</th>
+                  <th class="py-2.5 pl-3 text-right">Total Cash</th>
+                </tr>
+              </thead>
+              <tbody id="typeBreakdownBody" class="divide-y divide-stone-100 dark:divide-stone-800">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pt-3 border-t border-stone-200 dark:border-stone-800 grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+              <div class="text-xs text-stone-500 dark:text-stone-400">Avg. Cash Gift</div>
+              <div id="statAvgCash" class="text-base font-bold mt-0.5">৳ 0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60">
+              <div class="text-xs text-stone-500 dark:text-stone-400">Highest Cash Gift</div>
+              <div id="statMaxCash" class="text-base font-bold mt-0.5">৳ 0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 col-span-2 sm:col-span-1">
+              <div class="text-xs text-stone-500 dark:text-stone-400">Fragile Boxes</div>
+              <div id="statFragileBoxes" class="text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export & Handover Card -->
+        <div class="lg:col-span-5 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold">Final Excel Report &amp; Backup</h2>
+          <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+            Exports a formatted <strong>.xlsx Excel workbook</strong> containing 3 sheets with live Excel formulas (<code>SUM</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>):
+            <strong>1. Summary &amp; Handover</strong>, <strong>2. Full Gift Ledger</strong>, and <strong>3. Cash Denomination Tally</strong>.
+          </p>
+
+          <div class="space-y-2.5">
+            <button id="exportExcelMainBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              <span>Download Excel Workbook (.xlsx)</span>
+            </button>
+
+            <button id="exportCsvBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs sm:text-sm font-semibold transition">
+              Download Plain CSV Backup (.csv)
+            </button>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="exportJsonBtn" type="button" class="py-2 px-3 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold transition">
+                Save JSON Backup
+              </button>
+              <label class="py-2 px-3 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-semibold transition text-center cursor-pointer">
+                <span>Restore JSON</span>
+                <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between">
+            <span class="text-xs text-stone-500 dark:text-stone-400">Starting a new wedding?</span>
+            <button id="clearAllBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+              Clear All Entries
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Event Settings Modal -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl max-w-md w-full border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">Event &amp; Handover Details</h3>
+        <button type="button" class="close-modal text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-xl leading-none">&times;</button>
+      </div>
+      <form id="eventSettingsForm" class="p-5 space-y-3.5 text-sm">
+        <div>
+          <label for="evTitle" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Wedding / Reception Title</label>
+          <input id="evTitle" type="text" placeholder="e.g., Rafi &amp; Nusrat Wedding Reception" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+        </div>
+        <div>
+          <label for="evDate" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Event Date</label>
+          <input id="evDate" type="date" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+        </div>
+        <div>
+          <label for="evVenue" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Venue / Hall</label>
+          <input id="evVenue" type="text" placeholder="e.g., Senakunja / ICCB Hall 2" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="evOperator" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Desk Kept By</label>
+            <input id="evOperator" type="text" placeholder="Your name" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+          <div>
+            <label for="evHandedTo" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Handed Over To</label>
+            <input id="evHandedTo" type="text" placeholder="Family member name" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Save Details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Entry Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl max-w-md w-full border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">Edit Entry <span id="editSerialLabel" class="text-brand-600"></span></h3>
+        <button type="button" class="close-modal text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-xl leading-none">&times;</button>
+      </div>
+      <form id="editEntryForm" class="p-5 space-y-3 text-sm">
+        <input id="editId" type="hidden" />
+        <div>
+          <label for="editName" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Guest Name</label>
+          <input id="editName" type="text" required class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+        </div>
+        <div>
+          <label for="editRelation" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Relation / Group</label>
+          <select id="editRelation" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800">
+            <option value="Family / Relative">Family / Relative</option>
+            <option value="Friend">Friend</option>
+            <option value="Colleague / Office">Colleague / Office</option>
+            <option value="Neighbor">Neighbor</option>
+            <option value="VIP / Elder">VIP / Elder</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editType" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Gift Type</label>
+            <select id="editType" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800">
+              <option value="Cash">Cash</option>
+              <option value="Box">Box</option>
+              <option value="Both">Both</option>
+            </select>
+          </div>
+          <div>
+            <label for="editMethod" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Method</label>
+            <select id="editMethod" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800">
+              <option value="Cash">Cash</option>
+              <option value="bKash/Nagad">bKash/Nagad</option>
+              <option value="Bank/Cheque">Bank/Cheque</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editCash" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Cash Amount</label>
+            <input id="editCash" type="number" min="0" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+          <div>
+            <label for="editBoxes" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Box Qty</label>
+            <input id="editBoxes" type="number" min="0" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+        </div>
+        <div>
+          <label for="editBoxDesc" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Box Description</label>
+          <input id="editBoxDesc" type="text" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editPhone" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Phone / Area</label>
+            <input id="editPhone" type="text" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+          <div>
+            <label for="editNotes" class="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">Notes</label>
+            <input id="editNotes" type="text" class="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800" />
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+          <input id="editFragile" type="checkbox" class="rounded border-stone-300 text-brand-600" />
+          <span>Mark gift box as Fragile</span>
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl max-w-sm w-full border border-stone-200 dark:border-stone-800 shadow-xl p-5 space-y-4">
+      <h3 id="confirmTitle" class="font-bold text-base">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-stone-600 dark:text-stone-300"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-semibold">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'wedding_gift_desk_v1';
+
+      const CURRENCIES = {
+        BDT: { symbol: '৳', denoms: [1000, 500, 200, 100, 50, 20, 10, 5] },
+        USD: { symbol: '$', denoms: [100, 50, 20, 10, 5, 1] },
+        INR: { symbol: '₹', denoms: [500, 200, 100, 50, 20, 10] },
+        GBP: { symbol: '£', denoms: [50, 20, 10, 5] },
+        EUR: { symbol: '€', denoms: [200, 100, 50, 20, 10, 5] }
+      };
+
+      let state = {
+        event: {
+          title: 'Wedding Reception Gift Desk',
+          date: new Date().toISOString().slice(0, 10),
+          venue: '',
+          operator: '',
+          handedTo: ''
+        },
+        currency: 'BDT',
+        darkMode: false,
+        nextSerial: 1,
+        entries: [],
+        denominations: {}
+      };
+
+      let selectedType = 'Cash';
+      let pendingConfirmAction = null;
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign({}, state, parsed);
+            if (!state.event) state.event = { title: 'Wedding Reception Gift Desk', date: new Date().toISOString().slice(0, 10), venue: '', operator: '', handedTo: '' };
+            if (!Array.isArray(state.entries)) state.entries = [];
+            if (!state.denominations) state.denominations = {};
+          }
+        } catch (e) {
+          // Sandbox without localStorage access: continue in memory
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function getSymbol() {
+        return (CURRENCIES[state.currency] || CURRENCIES.BDT).symbol;
+      }
+
+      function formatMoney(num) {
+        const n = Number(num) || 0;
+        const sym = getSymbol();
+        try {
+          const locale = state.currency === 'BDT' || state.currency === 'INR' ? 'en-IN' : 'en-US';
+          return sym + ' ' + n.toLocaleString(locale);
+        } catch (e) {
+          return sym + ' ' + n;
+        }
+      }
+
+      function formatSerial(num) {
+        return '#' + String(num).padStart(3, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-700 text-white'
+          : type === 'info'
+            ? 'bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-900'
+            : 'bg-emerald-700 text-white';
+        toast.className = 'toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold ' + colors;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () { toast.remove(); }, 260);
+        }, 3200);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeAllModals() {
+        ['eventModal', 'editModal', 'confirmModal'].forEach(function (id) {
+          const el = document.getElementById(id);
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+        pendingConfirmAction = null;
+      }
+
+      // Compute aggregates
+      function computeStats() {
+        let totalCash = 0;
+        let physicalCashExpected = 0;
+        let digitalCash = 0;
+        let cashEntries = 0;
+        let totalBoxes = 0;
+        let boxGuests = 0;
+        let fragileBoxes = 0;
+        let maxCash = 0;
+
+        const byType = {
+          Cash: { label: 'Cash Only', entries: 0, boxes: 0, cash: 0 },
+          Box: { label: 'Gift Box Only', entries: 0, boxes: 0, cash: 0 },
+          Both: { label: 'Cash + Gift Box', entries: 0, boxes: 0, cash: 0 }
+        };
+
+        state.entries.forEach(function (item) {
+          const cash = Number(item.cashAmount) || 0;
+          const boxes = Number(item.boxCount) || 0;
+          totalCash += cash;
+          if (cash > 0) {
+            cashEntries += 1;
+            if (cash > maxCash) maxCash = cash;
+            if (item.paymentMethod === 'Cash') {
+              physicalCashExpected += cash;
+            } else {
+              digitalCash += cash;
+            }
+          }
+          if (boxes > 0) {
+            totalBoxes += boxes;
+            boxGuests += 1;
+            if (item.fragile) fragileBoxes += boxes;
+          }
+          const typeKey = byType[item.giftType] ? item.giftType : (cash > 0 && boxes > 0 ? 'Both' : (boxes > 0 ? 'Box' : 'Cash'));
+          byType[typeKey].entries += 1;
+          byType[typeKey].boxes += boxes;
+          byType[typeKey].cash += cash;
+        });
+
+        const denoms = (CURRENCIES[state.currency] || CURRENCIES.BDT).denoms;
+        let countedCash = 0;
+        let anyDenomEntered = false;
+        denoms.forEach(function (d) {
+          const qty = Number(state.denominations[d]) || 0;
+          if (qty > 0) anyDenomEntered = true;
+          countedCash += d * qty;
+        });
+
+        const avgCash = cashEntries > 0 ? Math.round(totalCash / cashEntries) : 0;
+
+        return {
+          totalCash: totalCash,
+          physicalCashExpected: physicalCashExpected,
+          digitalCash: digitalCash,
+          cashEntries: cashEntries,
+          totalBoxes: totalBoxes,
+          boxGuests: boxGuests,
+          fragileBoxes: fragileBoxes,
+          maxCash: maxCash,
+          avgCash: avgCash,
+          byType: byType,
+          countedCash: countedCash,
+          anyDenomEntered: anyDenomEntered,
+          variance: countedCash - physicalCashExpected
+        };
+      }
+
+      // Render entire UI
+      function renderAll() {
+        // Theme
+        document.documentElement.classList.toggle('dark', !!state.darkMode);
+        document.getElementById('sunIcon').classList.toggle('hidden', !state.darkMode);
+        document.getElementById('moonIcon').classList.toggle('hidden', !!state.darkMode);
+
+        // Header & Currency
+        document.getElementById('headerEventTitle').textContent = state.event.title || 'Wedding Reception Gift Desk';
+        const dateParts = [];
+        if (state.event.date) dateParts.push(state.event.date);
+        if (state.event.venue) dateParts.push(state.event.venue);
+        document.getElementById('headerDateText').textContent = dateParts.length ? dateParts.join(' • ') : 'Reception Counter';
+
+        document.getElementById('currencySelect').value = state.currency;
+        document.querySelectorAll('.curr-symbol').forEach(function (el) {
+          el.textContent = getSymbol();
+        });
+
+        // Next Serial
+        const nextTag = formatSerial(state.nextSerial);
+        document.getElementById('formSerialBadge').textContent = nextTag;
+        document.getElementById('kpiNextSerial').textContent = 'Next Tag: ' + nextTag;
+
+        const stats = computeStats();
+
+        // KPIs
+        document.getElementById('kpiTotalCash').textContent = formatMoney(stats.totalCash);
+        document.getElementById('kpiCashCount').textContent = stats.cashEntries + ' cash ' + (stats.cashEntries === 1 ? 'entry' : 'entries');
+        document.getElementById('kpiTotalBoxes').textContent = String(stats.totalBoxes);
+        document.getElementById('kpiBoxGuests').textContent = stats.boxGuests + ' ' + (stats.boxGuests === 1 ? 'guest' : 'guests') + ' brought boxes';
+        document.getElementById('kpiTotalEntries').textContent = String(state.entries.length);
+
+        const kpiVar = document.getElementById('kpiVariance');
+        const kpiVarSub = document.getElementById('kpiVarianceSub');
+        if (!stats.anyDenomEntered) {
+          kpiVar.textContent = 'Not counted';
+          kpiVar.className = 'text-xl sm:text-2xl font-extrabold text-stone-500 dark:text-stone-400 mt-1';
+          kpiVarSub.textContent = 'Count notes in Cash Tally tab';
+        } else if (stats.variance === 0) {
+          kpiVar.textContent = 'Exact Match';
+          kpiVar.className = 'text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1';
+          kpiVarSub.textContent = formatMoney(stats.countedCash) + ' verified';
+        } else {
+          const prefix = stats.variance > 0 ? '+' : '';
+          kpiVar.textContent = prefix + formatMoney(stats.variance);
+          kpiVar.className = 'text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1';
+          kpiVarSub.textContent = stats.variance > 0 ? 'Surplus in cash box' : 'Shortage in cash box';
+        }
+
+        renderLedger();
+        renderDenominations(stats);
+        renderSummaryTab(stats);
+      }
+
+      function renderLedger() {
+        const search = document.getElementById('searchInput').value.trim().toLowerCase();
+        const typeFilter = document.getElementById('filterType').value;
+
+        const filtered = state.entries.filter(function (item) {
+          if (typeFilter !== 'ALL' && item.giftType !== typeFilter) return false;
+          if (search) {
+            const hay = [
+              formatSerial(item.serial),
+              item.guestName,
+              item.relation,
+              item.boxDesc,
+              item.phone,
+              item.notes
+            ].join(' ').toLowerCase();
+            if (hay.indexOf(search) === -1) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('ledgerBody');
+        const emptyEl = document.getElementById('emptyLedgerState');
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+        } else {
+          emptyEl.classList.add('hidden');
+          // Show newest entries at the top for fast verification at the desk
+          const sorted = filtered.slice().reverse();
+          tbody.innerHTML = sorted.map(function (item) {
+            const cashHtml = item.cashAmount > 0
+              ? '<div class="font-bold text-emerald-700 dark:text-emerald-400">' + escapeHtml(formatMoney(item.cashAmount)) +
+                (item.paymentMethod !== 'Cash' ? ' <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50">' + escapeHtml(item.paymentMethod) + '</span>' : '') +
+                '</div>'
+              : '';
+
+            const boxHtml = item.boxCount > 0
+              ? '<div class="text-xs font-semibold text-amber-700 dark:text-amber-300">' + item.boxCount + ' ' + (item.boxCount === 1 ? 'Box' : 'Boxes') +
+                (item.fragile ? ' <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Fragile</span>' : '') +
+                '</div>'
+              : '';
+
+            const detailsParts = [];
+            if (item.boxDesc) detailsParts.push(escapeHtml(item.boxDesc));
+            if (item.phone) detailsParts.push('Tel/Area: ' + escapeHtml(item.phone));
+            if (item.notes) detailsParts.push(escapeHtml(item.notes));
+
+            return (
+              '<tr class="hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition">' +
+                '<td class="py-3 px-3 align-top whitespace-nowrap">' +
+                  '<span class="inline-block font-extrabold text-xs px-2 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200">' + formatSerial(item.serial) + '</span>' +
+                  '<div class="text-[10px] text-stone-400 mt-1">' + escapeHtml(item.timeLabel || '') + '</div>' +
+                '</td>' +
+                '<td class="py-3 px-3 align-top">' +
+                  '<div class="font-semibold text-stone-900 dark:text-stone-100">' + escapeHtml(item.guestName) + '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 mt-1">' +
+                    '<span class="text-[11px] text-stone-500 dark:text-stone-400">' + escapeHtml(item.relation) + '</span>' +
+                  '</div>' +
+                '</td>' +
+                '<td class="py-3 px-3 align-top whitespace-nowrap">' +
+                  cashHtml + boxHtml +
+                '</td>' +
+                '<td class="py-3 px-3 align-top hidden sm:table-cell text-xs text-stone-500 dark:text-stone-400 max-w-[200px]">' +
+                  (detailsParts.length ? detailsParts.join('<br/>') : '<span class="text-stone-300 dark:text-stone-600">—</span>') +
+                '</td>' +
+                '<td class="py-3 px-3 align-top text-right whitespace-nowrap">' +
+                  '<button type="button" data-edit="' + item.id + '" class="text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-brand-600 dark:hover:text-rose-400 px-2 py-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800">Edit</button>' +
+                  '<button type="button" data-delete="' + item.id + '" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40">Del</button>' +
+                '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+
+        const filteredCash = filtered.reduce(function (acc, it) { return acc + (Number(it.cashAmount) || 0); }, 0);
+        document.getElementById('filteredCountText').textContent = 'Showing ' + filtered.length + ' of ' + state.entries.length + ' entries';
+        document.getElementById('filteredCashText').textContent = 'Filtered Cash: ' + formatMoney(filteredCash);
+      }
+
+      function renderDenominations(stats) {
+        const listEl = document.getElementById('denominationList');
+        const denoms = (CURRENCIES[state.currency] || CURRENCIES.BDT).denoms;
+
+        listEl.innerHTML = denoms.map(function (d) {
+          const qty = Number(state.denominations[d]) || 0;
+          const sub = d * qty;
+          return (
+            '<div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/70 dark:border-stone-700/60">' +
+              '<div class="w-24 font-bold text-sm">' + formatMoney(d) + '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" data-denom-step="' + d + '" data-delta="-1" class="w-8 h-8 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 font-bold hover:bg-stone-100 dark:hover:bg-stone-700">-</button>' +
+                '<input type="number" min="0" data-denom-input="' + d + '" value="' + (qty || '') + '" placeholder="0" class="w-20 text-center py-1.5 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />' +
+                '<button type="button" data-denom-step="' + d + '" data-delta="1" class="w-8 h-8 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 font-bold hover:bg-stone-100 dark:hover:bg-stone-700">+</button>' +
+              '</div>' +
+              '<div class="w-28 text-right font-bold text-sm text-emerald-700 dark:text-emerald-400">' + formatMoney(sub) + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        document.getElementById('tallyExpectedCash').textContent = formatMoney(stats.physicalCashExpected);
+        document.getElementById('tallyDigitalCash').textContent = formatMoney(stats.digitalCash);
+        document.getElementById('tallyCountedCash').textContent = formatMoney(stats.countedCash);
+
+        const diffBox = document.getElementById('tallyDiffBox');
+        const diffAmt = document.getElementById('tallyDiffAmount');
+        if (!stats.anyDenomEntered && stats.physicalCashExpected === 0) {
+          diffAmt.textContent = formatMoney(0);
+          diffBox.className = 'p-3.5 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-between';
+        } else if (stats.variance === 0) {
+          diffAmt.textContent = 'Exact Match (' + formatMoney(0) + ')';
+          diffBox.className = 'p-3.5 rounded-xl bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 flex items-center justify-between';
+        } else {
+          diffAmt.textContent = (stats.variance > 0 ? '+' : '') + formatMoney(stats.variance);
+          diffBox.className = 'p-3.5 rounded-xl bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 flex items-center justify-between';
+        }
+      }
+
+      function renderSummaryTab(stats) {
+        const tbody = document.getElementById('typeBreakdownBody');
+        const types = ['Cash', 'Box', 'Both'];
+        tbody.innerHTML = types.map(function (t) {
+          const row = stats.byType[t];
+          return (
+            '<tr>' +
+              '<td class="py-2.5 pr-3 font-semibold">' + row.label + '</td>' +
+              '<td class="py-2.5 px-3 text-right">' + row.entries + '</td>' +
+              '<td class="py-2.5 px-3 text-right">' + row.boxes + '</td>' +
+              '<td class="py-2.5 pl-3 text-right font-bold text-emerald-700 dark:text-emerald-400">' + formatMoney(row.cash) + '</td>' +
+            '</tr>'
+          );
+        }).join('') +
+        '<tr class="bg-stone-50 dark:bg-stone-800/60 font-extrabold">' +
+          '<td class="py-3 pr-3">Grand Total</td>' +
+          '<td class="py-3 px-3 text-right">' + state.entries.length + '</td>' +
+          '<td class="py-3 px-3 text-right">' + stats.totalBoxes + '</td>' +
+          '<td class="py-3 pl-3 text-right text-emerald-700 dark:text-emerald-400">' + formatMoney(stats.totalCash) + '</td>' +
+        '</tr>';
+
+        document.getElementById('statAvgCash').textContent = formatMoney(stats.avgCash);
+        document.getElementById('statMaxCash').textContent = formatMoney(stats.maxCash);
+        document.getElementById('statFragileBoxes').textContent = String(stats.fragileBoxes);
+      }
+
+      // Gift Type UI Toggle
+      function updateGiftTypeUI() {
+        const cashBox = document.getElementById('cashFields');
+        const giftBox = document.getElementById('boxFields');
+        cashBox.classList.toggle('hidden', selectedType === 'Box');
+        giftBox.classList.toggle('hidden', selectedType === 'Cash');
+      }
+
+      // Excel Export with real Excel formulas (.xlsx)
+      function exportExcelWorkbook() {
+        if (state.entries.length === 0) {
+          showToast('Add at least one gift entry before exporting.', 'error');
+          return;
+        }
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel library unavailable offline — exporting CSV instead.', 'info');
+          exportCsvFile();
+          return;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const stats = computeStats();
+        const lastLedgerRow = state.entries.length + 1; // row 1 is header
+
+        // --- SHEET 1: Gift Ledger ---
+        const ledgerHeader = [
+          'Tag #', 'Time', 'Guest Name', 'Relation', 'Phone / Area',
+          'Gift Type', 'Payment Method', 'Cash Amount (' + state.currency + ')',
+          'Gift Box Qty', 'Box Description', 'Fragile', 'Notes'
+        ];
+        const ledgerRows = [ledgerHeader];
+        state.entries.forEach(function (it) {
+          ledgerRows.push([
+            formatSerial(it.serial),
+            it.timeLabel || '',
+            it.guestName,
+            it.relation,
+            it.phone || '',
+            it.giftType,
+            it.cashAmount > 0 ? it.paymentMethod : 'N/A',
+            Number(it.cashAmount) || 0,
+            Number(it.boxCount) || 0,
+            it.boxDesc || '',
+            it.fragile ? 'Yes' : 'No',
+            it.notes || ''
+          ]);
+        });
+
+        // Total row with live Excel SUM formulas
+        ledgerRows.push([
+          'TOTAL', '', state.entries.length + ' Guests', '', '', '', '',
+          { f: 'SUM(H2:H' + lastLedgerRow + ')' },
+          { f: 'SUM(I2:I' + lastLedgerRow + ')' },
+          '', '', ''
+        ]);
+
+        const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
+        wsLedger['!cols'] = [
+          { wch: 9 }, { wch: 10 }, { wch: 24 }, { wch: 18 }, { wch: 16 },
+          { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 26 }, { wch: 9 }, { wch: 22 }
+        ];
+
+        // --- SHEET 2: Summary & Handover ---
+        const summaryRows = [
+          ['WEDDING RECEPTION GIFT & CASH HANDOVER REPORT', ''],
+          ['Event Title', state.event.title || 'Wedding Reception'],
+          ['Event Date', state.event.date || ''],
+          ['Venue', state.event.venue || ''],
+          ['Desk Kept By', state.event.operator || ''],
+          ['Handed Over To', state.event.handedTo || ''],
+          ['Currency', state.currency],
+          ['', ''],
+          ['OVERALL TOTALS (Live Formulas)', 'Value'],
+          ['Total Guests / Entries', { f: 'COUNTA(\'Gift Ledger\'!C2:C' + lastLedgerRow + ')' }],
+          ['Total Cash Collected (' + state.currency + ')', { f: 'SUM(\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['Physical Cash (Envelopes)', { f: 'SUMIF(\'Gift Ledger\'!G2:G' + lastLedgerRow + ',"Cash",\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['Digital / Bank / Cheque', { f: 'B11-B12' }],
+          ['Average Cash Gift (where > 0)', { f: 'IFERROR(AVERAGEIF(\'Gift Ledger\'!H2:H' + lastLedgerRow + ',">0"),0)' }],
+          ['Highest Single Cash Gift', { f: 'MAX(\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['Total Gift Boxes Received', { f: 'SUM(\'Gift Ledger\'!I2:I' + lastLedgerRow + ')' }],
+          ['Fragile Gift Boxes', { f: 'SUMIF(\'Gift Ledger\'!K2:K' + lastLedgerRow + ',"Yes",\'Gift Ledger\'!I2:I' + lastLedgerRow + ')' }],
+          ['', ''],
+          ['BREAKDOWN BY GIFT TYPE', 'Entries', 'Gift Boxes', 'Total Cash (' + state.currency + ')'],
+          ['Cash Only', { f: 'COUNTIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Cash")' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Cash",\'Gift Ledger\'!I2:I' + lastLedgerRow + ')' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Cash",\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['Gift Box Only', { f: 'COUNTIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Box")' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Box",\'Gift Ledger\'!I2:I' + lastLedgerRow + ')' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Box",\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['Cash + Gift Box', { f: 'COUNTIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Both")' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Both",\'Gift Ledger\'!I2:I' + lastLedgerRow + ')' }, { f: 'SUMIF(\'Gift Ledger\'!F2:F' + lastLedgerRow + ',"Both",\'Gift Ledger\'!H2:H' + lastLedgerRow + ')' }],
+          ['GRAND TOTAL', { f: 'SUM(B20:B22)' }, { f: 'SUM(C20:C22)' }, { f: 'SUM(D20:D22)' }],
+          ['', ''],
+          ['HANDOVER SIGN-OFF', ''],
+          ['Desk Operator Signature:', '_______________________'],
+          ['Received By Signature:', '_______________________']
+        ];
+
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+        wsSummary['!cols'] = [{ wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 20 }];
+
+        // --- SHEET 3: Cash Denomination Tally ---
+        const denoms = (CURRENCIES[state.currency] || CURRENCIES.BDT).denoms;
+        const tallyRows = [
+          ['Note Denomination (' + state.currency + ')', 'Note Count', 'Subtotal (' + state.currency + ')']
+        ];
+        denoms.forEach(function (d, idx) {
+          const r = idx + 2;
+          tallyRows.push([d, Number(state.denominations[d]) || 0, { f: 'A' + r + '*B' + r }]);
+        });
+        const lastDenomRow = denoms.length + 1;
+        const countedRow = lastDenomRow + 1;
+        tallyRows.push(['TOTAL COUNTED CASH', { f: 'SUM(B2:B' + lastDenomRow + ')' }, { f: 'SUM(C2:C' + lastDenomRow + ')' }]);
+        tallyRows.push(['EXPECTED PHYSICAL CASH (FROM LEDGER)', '', { f: 'Summary!B12' }]);
+        tallyRows.push(['VARIANCE (COUNTED - EXPECTED)', '', { f: 'C' + countedRow + '-C' + (countedRow + 1) }]);
+
+        const wsTally = XLSX.utils.aoa_to_sheet(tallyRows);
+        wsTally['!cols'] = [{ wch: 36 }, { wch: 14 }, { wch: 20 }];
+
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+        XLSX.utils.book_append_sheet(wb, wsLedger, 'Gift Ledger');
+        XLSX.utils.book_append_sheet(wb, wsTally, 'Cash Tally');
+
+        const safeTitle = (state.event.title || 'Wedding_Gifts').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+        const filename = safeTitle + '_' + (state.event.date || new Date().toISOString().slice(0, 10)) + '.xlsx';
+        XLSX.writeFile(wb, filename);
+        showToast('Excel workbook exported: ' + filename, 'success');
+      }
+
+      function exportCsvFile() {
+        if (state.entries.length === 0) {
+          showToast('No entries to export.', 'error');
+          return;
+        }
+        const headers = ['Tag', 'Time', 'Guest Name', 'Relation', 'Phone/Area', 'Gift Type', 'Payment Method', 'Cash Amount', 'Box Qty', 'Box Description', 'Fragile', 'Notes'];
+        const csvEscape = function (v) {
+          const s = String(v == null ? '' : v);
+          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        };
+        const lines = [headers.map(csvEscape).join(',')];
+        state.entries.forEach(function (it) {
+          lines.push([
+            formatSerial(it.serial), it.timeLabel, it.guestName, it.relation,
+            it.phone, it.giftType, it.paymentMethod, it.cashAmount, it.boxCount,
+            it.boxDesc, it.fragile ? 'Yes' : 'No', it.notes
+          ].map(csvEscape).join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Wedding_Gift_Ledger_' + (state.event.date || 'export') + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV backup downloaded.', 'success');
+      }
+
+      function loadSampleEntries() {
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const samples = [
+          { guestName: 'Kamrul Hasan & Family', relation: 'Family / Relative', giftType: 'Cash', paymentMethod: 'Cash', cashAmount: 5000, boxCount: 0, boxDesc: '', fragile: false, phone: 'Uttara', notes: 'Gold envelope' },
+          { guestName: 'Farhana Yasmin', relation: 'Friend', giftType: 'Box', paymentMethod: 'N/A', cashAmount: 0, boxCount: 1, boxDesc: 'Porcelain dinner set (red wrap)', fragile: true, phone: 'Dhanmondi', notes: 'Handle with care' },
+          { guestName: 'Squadron Colleagues (Group)', relation: 'Colleague / Office', giftType: 'Both', paymentMethod: 'Cash', cashAmount: 10000, boxCount: 2, boxDesc: 'Microwave oven + floral box', fragile: true, phone: 'Cantonment', notes: '5 guests together' },
+          { guestName: 'Mahmudul Islam', relation: 'Neighbor', giftType: 'Cash', paymentMethod: 'bKash/Nagad', cashAmount: 2000, boxCount: 0, boxDesc: '', fragile: false, phone: 'Mirpur', notes: 'Sent via bKash' }
+        ];
+        samples.forEach(function (s) {
+          state.entries.push(Object.assign({
+            id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            serial: state.nextSerial++,
+            timeLabel: nowStr
+          }, s));
+        });
+        // Pre-fill matching denominations for BDT demo
+        if (state.currency === 'BDT') {
+          state.denominations[1000] = (Number(state.denominations[1000]) || 0) + 15;
+        }
+        saveState();
+        renderAll();
+        showToast('4 sample reception entries added.', 'info');
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const target = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.add('hidden'); });
+            document.getElementById('tab-' + target).classList.remove('hidden');
+          });
+        });
+
+        // Gift Type pills
+        document.querySelectorAll('#giftTypeGroup .pill-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedType = btn.getAttribute('data-type');
+            document.querySelectorAll('#giftTypeGroup .pill-btn').forEach(function (b) { b.classList.remove('selected'); });
+            btn.classList.add('selected');
+            updateGiftTypeUI();
+          });
+        });
+
+        // Quick Cash Chips
+        document.querySelectorAll('.quick-amt').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const input = document.getElementById('cashAmount');
+            const curr = Number(input.value) || 0;
+            const add = Number(btn.getAttribute('data-amt')) || 0;
+            input.value = curr + add;
+            input.focus();
+          });
+        });
+
+        // Submit Gift Form
+        document.getElementById('giftForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const nameInput = document.getElementById('guestName');
+          const guestName = nameInput.value.trim();
+          if (!guestName) {
+            showToast('Please enter the guest name.', 'error');
+            nameInput.focus();
+            return;
+          }
+
+          const cashAmount = selectedType === 'Box' ? 0 : (Number(document.getElementById('cashAmount').value) || 0);
+          const boxCount = selectedType === 'Cash' ? 0 : (Number(document.getElementById('boxCount').value) || 1);
+
+          if (selectedType === 'Cash' && cashAmount <= 0) {
+            showToast('Please enter a valid cash amount.', 'error');
+            document.getElementById('cashAmount').focus();
+            return;
+          }
+          if (selectedType === 'Both' && cashAmount <= 0) {
+            showToast('Please enter the cash amount for "Both".', 'error');
+            document.getElementById('cashAmount').focus();
+            return;
+          }
+
+          const serial = state.nextSerial++;
+          const entry = {
+            id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            serial: serial,
+            timeLabel: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            guestName: guestName,
+            relation: document.getElementById('guestRelation').value,
+            giftType: selectedType,
+            paymentMethod: selectedType === 'Box' ? 'N/A' : document.getElementById('paymentMethod').value,
+            cashAmount: cashAmount,
+            boxCount: boxCount,
+            boxDesc: selectedType === 'Cash' ? '' : document.getElementById('boxDesc').value.trim(),
+            fragile: selectedType === 'Cash' ? false : document.getElementById('isFragile').checked,
+            phone: document.getElementById('guestPhone').value.trim(),
+            notes: document.getElementById('giftNotes').value.trim()
+          };
+
+          state.entries.push(entry);
+          saveState();
+          renderAll();
+
+          // Reset fields for fast next entry
+          nameInput.value = '';
+          document.getElementById('cashAmount').value = '';
+          document.getElementById('boxCount').value = '1';
+          document.getElementById('boxDesc').value = '';
+          document.getElementById('isFragile').checked = false;
+          document.getElementById('guestPhone').value = '';
+          document.getElementById('giftNotes').value = '';
+          nameInput.focus();
+
+          showToast('Logged! Write ' + formatSerial(serial) + ' on the envelope / gift box.', 'success');
+        });
+
+        // Search & Filter
+        document.getElementById('searchInput').addEventListener('input', renderLedger);
+        document.getElementById('filterType').addEventListener('change', renderLedger);
+
+        // Table Edit/Delete Delegation
+        document.getElementById('ledgerBody').addEventListener('click', function (e) {
+          const editBtn = e.target.closest('[data-edit]');
+          const delBtn = e.target.closest('[data-delete]');
+          if (editBtn) {
+            const id = editBtn.getAttribute('data-edit');
+            const item = state.entries.find(function (x) { return x.id === id; });
+            if (!item) return;
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editSerialLabel').textContent = formatSerial(item.serial);
+            document.getElementById('editName').value = item.guestName;
+            document.getElementById('editRelation').value = item.relation;
+            document.getElementById('editType').value = item.giftType;
+            document.getElementById('editMethod').value = item.paymentMethod || 'Cash';
+            document.getElementById('editCash').value = item.cashAmount || 0;
+            document.getElementById('editBoxes').value = item.boxCount || 0;
+            document.getElementById('editBoxDesc').value = item.boxDesc || '';
+            document.getElementById('editPhone').value = item.phone || '';
+            document.getElementById('editNotes').value = item.notes || '';
+            document.getElementById('editFragile').checked = !!item.fragile;
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          } else if (delBtn) {
+            const id = delBtn.getAttribute('data-delete');
+            const item = state.entries.find(function (x) { return x.id === id; });
+            if (!item) return;
+            openConfirm(
+              'Delete Entry ' + formatSerial(item.serial) + '?',
+              'Remove ' + item.guestName + ' from the reception ledger?',
+              function () {
+                state.entries = state.entries.filter(function (x) { return x.id !== id; });
+                saveState();
+                renderAll();
+                showToast('Entry ' + formatSerial(item.serial) + ' deleted.', 'info');
+              }
+            );
+          }
+        });
+
+        // Save Edited Entry
+        document.getElementById('editEntryForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const id = document.getElementById('editId').value;
+          const idx = state.entries.findIndex(function (x) { return x.id === id; });
+          if (idx === -1) return;
+          const item = state.entries[idx];
+          item.guestName = document.getElementById('editName').value.trim();
+          item.relation = document.getElementById('editRelation').value;
+          item.giftType = document.getElementById('editType').value;
+          item.paymentMethod = document.getElementById('editMethod').value;
+          item.cashAmount = Number(document.getElementById('editCash').value) || 0;
+          item.boxCount = Number(document.getElementById('editBoxes').value) || 0;
+          item.boxDesc = document.getElementById('editBoxDesc').value.trim();
+          item.phone = document.getElementById('editPhone').value.trim();
+          item.notes = document.getElementById('editNotes').value.trim();
+          item.fragile = document.getElementById('editFragile').checked;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast('Updated ' + formatSerial(item.serial) + '.', 'success');
+        });
+
+        // Denomination Inputs Delegation
+        document.getElementById('denominationList').addEventListener('input', function (e) {
+          const inp = e.target.closest('[data-denom-input]');
+          if (!inp) return;
+          const d = inp.getAttribute('data-denom-input');
+          state.denominations[d] = Math.max(0, Number(inp.value) || 0);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('denominationList').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-denom-step]');
+          if (!btn) return;
+          const d = btn.getAttribute('data-denom-step');
+          const delta = Number(btn.getAttribute('data-delta')) || 0;
+          const curr = Number(state.denominations[d]) || 0;
+          state.denominations[d] = Math.max(0, curr + delta);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('resetTallyBtn').addEventListener('click', function () {
+          state.denominations = {};
+          saveState();
+          renderAll();
+          showToast('Cash note counts reset.', 'info');
+        });
+
+        // Currency & Theme
+        document.getElementById('currencySelect').addEventListener('change', function (e) {
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('themeToggleBtn').addEventListener('click', function () {
+          state.darkMode = !state.darkMode;
+          saveState();
+          renderAll();
+        });
+
+        // Event Details Modal
+        document.getElementById('eventSettingsBtn').addEventListener('click', function () {
+          document.getElementById('evTitle').value = state.event.title || '';
+          document.getElementById('evDate').value = state.event.date || '';
+          document.getElementById('evVenue').value = state.event.venue || '';
+          document.getElementById('evOperator').value = state.event.operator || '';
+          document.getElementById('evHandedTo').value = state.event.handedTo || '';
+          const modal = document.getElementById('eventModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+
+        document.getElementById('eventSettingsForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          state.event.title = document.getElementById('evTitle').value.trim() || 'Wedding Reception Gift Desk';
+          state.event.date = document.getElementById('evDate').value;
+          state.event.venue = document.getElementById('evVenue').value.trim();
+          state.event.operator = document.getElementById('evOperator').value.trim();
+          state.event.handedTo = document.getElementById('evHandedTo').value.trim();
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast('Event details saved.', 'success');
+        });
+
+        // Export & Backup Buttons
+        document.getElementById('exportExcelTopBtn').addEventListener('click', exportExcelWorkbook);
+        document.getElementById('exportExcelMainBtn').addEventListener('click', exportExcelWorkbook);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCsvFile);
+        document.getElementById('loadDemoBtn').addEventListener('click', loadSampleEntries);
+
+        document.getElementById('exportJsonBtn').addEventListener('click', function () {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Wedding_Gift_Backup_' + (state.event.date || 'backup') + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON backup saved.', 'success');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', function (e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!Array.isArray(parsed.entries)) throw new Error('Invalid backup');
+              state = Object.assign({}, state, parsed);
+              saveState();
+              renderAll();
+              showToast('Backup restored (' + state.entries.length + ' entries).', 'success');
+            } catch (err) {
+              showToast('Could not read JSON backup file.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', function () {
+          openConfirm(
+            'Clear All Entries?',
+            'This will erase all logged gifts and reset the tag counter to #001. Export Excel or JSON first if you want to keep a copy.',
+            function () {
+              state.entries = [];
+              state.nextSerial = 1;
+              state.denominations = {};
+              saveState();
+              renderAll();
+              showToast('All entries cleared.', 'info');
+            }
+          );
+        });
+
+        // Close Modals
+        document.querySelectorAll('.close-modal').forEach(function (btn) {
+          btn.addEventListener('click', closeAllModals);
+        });
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeAllModals);
+        document.getElementById('confirmOkBtn').addEventListener('click', function () {
+          const fn = pendingConfirmAction;
+          closeAllModals();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      // Init
+      loadState();
+      bindEvents();
+      updateGiftTypeUI();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
